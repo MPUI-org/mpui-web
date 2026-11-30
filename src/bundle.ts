@@ -1,4 +1,4 @@
-import type { Bundle, PlatformId } from "@mpui/core/browser";
+import type { Bundle, PlatformId } from "./lib/types";
 
 /** Bundle (.mpuibundle) construction and bootstrap helpers. */
 

@@ -1,4 +1,4 @@
-import type { ArchId, PlatformId } from "@mpui/core/browser";
+import type { ArchId, PlatformId } from "./lib/types";
 
 /** Best-effort OS/arch detection from the browser. */
 

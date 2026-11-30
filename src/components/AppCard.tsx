@@ -1,4 +1,4 @@
-import type { CatalogAppEntry, PlatformId } from "@mpui/core/browser";
+import type { CatalogAppEntry, PlatformId } from "../lib/types";
 import { platformLabels } from "../platform";
 
 interface AppCardProps {

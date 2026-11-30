@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { CatalogIndex, PlatformId } from "@mpui/core/browser";
+import type { CatalogIndex, PlatformId } from "./lib/types";
 import { AppCard } from "./components/AppCard";
 import { SelectionPanel } from "./components/SelectionPanel";
 import { catalog, categoriesOf } from "./catalog";

@@ -1,8 +1,9 @@
 {
-  "name": "@mpui/web",
+  "name": "mpui-web",
   "version": "0.1.0",
   "private": true,
-  "description": "MPUI web interface: Ninite-style app picker and bundle builder",
+  "description": "MPUI website: Ninite-style app picker producing MPUI bundles and bootstrap scripts",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +12,6 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@mpui/core": "*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -19,6 +19,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "^7.0.2",
     "vite": "^8.4.0"
   }
 }

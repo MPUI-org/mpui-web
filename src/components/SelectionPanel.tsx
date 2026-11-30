@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { PlatformId } from "@mpui/core/browser";
+import type { PlatformId } from "../lib/types";
 import {
   bootstrapFileName,
   bootstrapScript,

@@ -1,11 +1,15 @@
 # cPanel Git deployment (cPanel > Git Version Control > Deploy).
 #
-# Deploys the static site to public_html after every push. The build runs
-# server-side when Node.js is available on the hosting; otherwise build
-# locally (npm run build) and upload dist/ via File Manager.
+# Deploys the static site and the optional PHP installer API to public_html
+# after every push. The build runs server-side when Node.js is available on
+# the hosting; otherwise build locally (npm run build) and upload dist/ and
+# api/ via File Manager.
 ---
 deployment:
   tasks:
     - export DEPLOYPATH=~/public_html/
     - if command -v node >/dev/null 2>&1; then npm ci --no-audit --no-fund && npm run build; else echo "Node.js not available on this host - upload dist/ manually"; fi
     - if [ -d dist ]; then /bin/rsync -avz dist/ "$DEPLOYPATH"; else echo "Nothing to deploy: dist/ missing"; fi
+    - /bin/rsync -avz api/ "$DEPLOYPATH/api/"
+    - mkdir -p "$DEPLOYPATH/api/cache" "$DEPLOYPATH/api/private"
+    - chmod 755 "$DEPLOYPATH/api/cache"

@@ -7,6 +7,11 @@ import {
   cliCommand,
   downloadTextFile,
 } from "../bundle";
+import {
+  buildInstallerBlob,
+  downloadBlob,
+  installerFileName,
+} from "../lib/installer";
 import { platformLabels } from "../platform";
 
 interface SelectionPanelProps {
@@ -24,18 +29,43 @@ async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
+type BuildState =
+  | { phase: "idle" }
+  | { phase: "building"; message: string }
+  | { phase: "done" }
+  | { phase: "error"; message: string };
+
 export function SelectionPanel({
   selectedIds,
   platform,
   onDownloadBundle,
 }: SelectionPanelProps) {
   const [copied, setCopied] = useState<string | null>(null);
+  const [build, setBuild] = useState<BuildState>({ phase: "idle" });
   const count = selectedIds.length;
 
   const flash = async (key: string, text: string) => {
     if (await copyToClipboard(text)) {
       setCopied(key);
       setTimeout(() => setCopied(null), 1500);
+    }
+  };
+
+  const buildInstaller = async () => {
+    setBuild({ phase: "building", message: "Starting…" });
+    try {
+      const blob = await buildInstallerBlob({
+        ids: selectedIds,
+        onProgress: (message) =>
+          setBuild({ phase: "building", message }),
+      });
+      downloadBlob(blob, installerFileName());
+      setBuild({ phase: "done" });
+    } catch (error) {
+      setBuild({
+        phase: "error",
+        message: error instanceof Error ? error.message : String(error),
+      });
     }
   };
 
@@ -62,7 +92,16 @@ export function SelectionPanel({
         {count > 0 && (
           <>
             <div className="panel__actions">
-              <button className="btn btn--primary" onClick={onDownloadBundle}>
+              <button
+                className="btn btn--primary"
+                onClick={buildInstaller}
+                disabled={build.phase === "building"}
+              >
+                {build.phase === "building"
+                  ? "Building installer…"
+                  : "Download installer (.exe)"}
+              </button>
+              <button className="btn" onClick={onDownloadBundle}>
                 Download bundle
               </button>
               <button className="btn" onClick={() => flash("cmd", command)}>
@@ -78,8 +117,34 @@ export function SelectionPanel({
               </button>
             </div>
 
+            {build.phase === "building" && (
+              <p className="panel__status">{build.message}</p>
+            )}
+            {build.phase === "done" && (
+              <p className="panel__status panel__status--ok">
+                ✓ {installerFileName()} downloaded — run it on any Windows PC
+                to install your {count} apps (works offline once the installers
+                are cached).
+              </p>
+            )}
+            {build.phase === "error" && (
+              <p className="panel__status panel__status--err">
+                Could not build the .exe: {build.message}
+                {" "}Use the bundle + script below instead, or see the
+                "Installer template" section of the mpui-web README.
+              </p>
+            )}
+
             <details className="panel__details">
               <summary>How it works</summary>
+              <p>
+                <strong>Download installer (.exe)</strong> produces a
+                Ninite-style installer: your apps' manifests are embedded into
+                the MPUI engine, so double-clicking the file installs exactly
+                this selection — silently, with cached installers, even
+                offline. It stays a full MPUI (<code>mpui …</code> commands
+                still work).
+              </p>
               <p>
                 The bundle (<code>{fileName}</code>) is a small JSON file listing
                 your apps. Install everything in one go with the MPUI CLI — each

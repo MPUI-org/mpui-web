@@ -1,0 +1,3 @@
+# Never serve the template or cached installers directory listings directly
+# from the web server's static handler; PHP reads these files itself.
+Require all denied

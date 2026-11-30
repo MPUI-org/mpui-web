@@ -1,0 +1,3 @@
+# Generated installers must never be listed or fetched by guessing names.
+Options -Indexes
+Require all denied

@@ -398,6 +398,20 @@ body {
   color: var(--muted);
 }
 
+.panel__status {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.panel__status--ok {
+  color: var(--ok);
+}
+
+.panel__status--err {
+  color: #b91c1c;
+}
+
 .panel__details summary {
   cursor: pointer;
   font-weight: 600;

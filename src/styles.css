@@ -379,6 +379,22 @@ body {
   gap: 10px;
 }
 
+.panel__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.panel__option input {
+  accent-color: var(--accent);
+  width: 16px;
+  height: 16px;
+}
+
 .btn {
   border: 1px solid var(--border);
   background: var(--surface);

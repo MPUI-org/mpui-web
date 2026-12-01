@@ -101,3 +101,12 @@ code {
   border-radius: 6px;
   font-size: 12px;
 }
+
+@media (max-width: 560px) {
+  .head { padding: 20px 18px; }
+  .head h1 { font-size: 18px; }
+  .wrap { padding: 0 10px; margin: 14px auto; }
+  .card { padding: 14px; }
+  .actions .btn { flex: 1 1 100%; text-align: center; }
+  .app { font-size: 13px; }
+}

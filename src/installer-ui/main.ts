@@ -214,7 +214,11 @@ function downloadBlob(blob: Blob, fileName: string): void {
   URL.revokeObjectURL(url);
 }
 
-async function buildInstaller(ids: string[], name: string): Promise<Blob> {
+async function buildInstaller(
+  ids: string[],
+  name: string,
+  cache: boolean,
+): Promise<Blob> {
   const manifests: Record<string, string> = {};
   for (const id of ids) {
     const response = await fetch(`${catalogUrl()}/apps/${id}.yaml`);
@@ -236,6 +240,7 @@ async function buildInstaller(ids: string[], name: string): Promise<Blob> {
     name,
     createdAt: new Date().toISOString(),
     apps: ids.map((id) => ({ id })),
+    cache,
     manifests,
   });
   return new Blob([template, trailer], {
@@ -299,6 +304,7 @@ async function runWebMode(): Promise<void> {
   const selected = new Set(preselected);
   let message = "";
   let jobRunning = false;
+  let cacheInstallers = true;
   const appApi = await probeAppApi();
 
   const render = () => {
@@ -320,6 +326,11 @@ async function runWebMode(): Promise<void> {
           ${rows || '<div class="desc">Catalog is empty.</div>'}
         </div>
         <div class="card">
+          <label class="app"><input type="checkbox" id="keep-cache" ${cacheInstallers ? "checked" : ""}>
+            <span><span class="title">Cache installers on the PC</span>
+            <div class="desc">Keeps the downloaded installers for fast offline re-installs.</div></span></label>
+        </div>
+        <div class="card">
           <div class="title">${ids.length} app${ids.length === 1 ? "" : "s"} selected</div>
           <div class="actions">
             ${appApi ? `
@@ -337,6 +348,10 @@ async function runWebMode(): Promise<void> {
 
     for (const box of app.querySelectorAll<HTMLInputElement>("input[type=checkbox]")) {
       box.addEventListener("change", () => {
+        if (box.id === "keep-cache") {
+          cacheInstallers = box.checked;
+          return;
+        }
         if (jobRunning) return;
         const id = box.dataset.id ?? "";
         if (box.checked) selected.add(id);
@@ -353,7 +368,7 @@ async function runWebMode(): Promise<void> {
         const response = await fetch(`/api/${kind}`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ ids }),
+          body: JSON.stringify({ ids, cache: cacheInstallers }),
         });
         if (!response.ok) throw new Error(await response.text());
         await pollJobStatus((state) => {
@@ -377,7 +392,7 @@ async function runWebMode(): Promise<void> {
       message = '<div class="note">Building your installer...</div>';
       render();
       try {
-        const blob = await buildInstaller(ids, name);
+        const blob = await buildInstaller(ids, name, cacheInstallers);
         downloadBlob(blob, `MPUI-${slug(name)}.exe`);
         message = `<div class="note note--ok">✓ MPUI-${escapeHtml(slug(name))}.exe downloaded - run it on any Windows PC.</div>`;
       } catch (error) {

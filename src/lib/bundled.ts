@@ -15,6 +15,8 @@ export interface BundledPayload {
   name: string;
   createdAt?: string;
   apps: BundleApp[];
+  /** Cache installers on the target PC for offline re-installs (default true). */
+  cache?: boolean;
   /** app id -> manifest text (YAML from the catalog). */
   manifests: Record<string, string>;
 }

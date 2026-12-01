@@ -40,6 +40,7 @@ $payload = json_encode([
     'name' => $name,
     'createdAt' => gmdate('c'),
     'apps' => array_map(fn($id) => ['id' => $id], $apps),
+    'cache' => (($_GET['cache'] ?? '1') !== '0'),
     'manifests' => $manifests,
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 

@@ -23,6 +23,8 @@ export function installerFileName(): string {
 export async function buildInstallerBlob(options: {
   ids: string[];
   name?: string;
+  /** Cache installers on the target PC for offline re-installs (default true). */
+  cache?: boolean;
   onProgress?: (message: string) => void;
 }): Promise<Blob> {
   const name = options.name ?? INSTALLER_NAME;
@@ -53,6 +55,7 @@ export async function buildInstallerBlob(options: {
     name,
     createdAt: new Date().toISOString(),
     apps: options.ids.map((id) => ({ id })),
+    cache: options.cache !== false,
     manifests,
   });
 

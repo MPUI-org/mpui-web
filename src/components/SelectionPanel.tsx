@@ -42,6 +42,7 @@ export function SelectionPanel({
 }: SelectionPanelProps) {
   const [copied, setCopied] = useState<string | null>(null);
   const [build, setBuild] = useState<BuildState>({ phase: "idle" });
+  const [cacheInstallers, setCacheInstallers] = useState(true);
   const count = selectedIds.length;
 
   const flash = async (key: string, text: string) => {
@@ -56,6 +57,7 @@ export function SelectionPanel({
     try {
       const blob = await buildInstallerBlob({
         ids: selectedIds,
+        cache: cacheInstallers,
         onProgress: (message) =>
           setBuild({ phase: "building", message }),
       });
@@ -91,6 +93,14 @@ export function SelectionPanel({
 
         {count > 0 && (
           <>
+            <label className="panel__option">
+              <input
+                type="checkbox"
+                checked={cacheInstallers}
+                onChange={(e) => setCacheInstallers(e.target.checked)}
+              />
+              Cache installers on the PC (keep them for offline re-installs)
+            </label>
             <div className="panel__actions">
               <button
                 className="btn btn--primary"

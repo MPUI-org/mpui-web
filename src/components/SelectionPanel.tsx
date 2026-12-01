@@ -148,8 +148,8 @@ export function SelectionPanel({
               <p>
                 The bundle (<code>{fileName}</code>) is a small JSON file listing
                 your apps. Install everything in one go with the MPUI CLI — each
-                installer is downloaded once, checksum-verified and cached in{" "}
-                <code>~/.mpui/cache</code> for fast offline re-installs:
+                installer is downloaded once, checksum-verified and cached
+                alongside the app for fast offline re-installs:
               </p>
               <pre className="panel__code">{command}</pre>
               <p>

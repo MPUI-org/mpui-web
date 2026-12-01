@@ -335,7 +335,7 @@ async function runWebMode(): Promise<void> {
           <div class="actions">
             ${appApi ? `
             <button class="btn btn--primary" id="do-install" ${ids.length ? "" : "disabled"}>Install on this PC</button>
-            <button class="btn" id="do-cache" ${ids.length ? "" : "disabled"}>Cache for offline use</button>` : `
+            <button class="btn" id="do-cache" ${ids.length && cacheInstallers ? "" : "disabled"}>Cache only</button>` : `
             <button class="btn btn--primary" id="get-exe" ${ids.length ? "" : "disabled"}>Download installer (.exe)</button>
             <button class="btn" id="get-app">Download MPUI app</button>`}
             <button class="btn" id="copy-link" ${ids.length ? "" : "disabled"}>Copy share link</button>
@@ -350,6 +350,10 @@ async function runWebMode(): Promise<void> {
       box.addEventListener("change", () => {
         if (box.id === "keep-cache") {
           cacheInstallers = box.checked;
+          const cacheBtn = app.querySelector<HTMLButtonElement>("#do-cache");
+          if (cacheBtn && !jobRunning) {
+            cacheBtn.disabled = !cacheInstallers || selected.size === 0;
+          }
           return;
         }
         if (jobRunning) return;

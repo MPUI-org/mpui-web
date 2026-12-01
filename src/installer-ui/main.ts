@@ -155,6 +155,12 @@ interface AppApiInfo {
   app: string;
   version: string;
   offline?: boolean;
+  catalogSource?: string;
+  cache?: {
+    count: number;
+    bytes: number;
+    entries?: { id: string; version?: string }[];
+  };
 }
 
 /** Detect the local MPUI app (mpui ui / desktop) behind this page. */
@@ -305,14 +311,20 @@ async function runWebMode(): Promise<void> {
   let message = "";
   let jobRunning = false;
   let cacheInstallers = true;
-  const appApi = await probeAppApi();
+  let appApi = await probeAppApi();
 
   const render = () => {
+    const cachedIds = new Set(
+      (appApi?.cache?.entries ?? []).map((e) => e.id),
+    );
     const rows = entries
       .map((entry) => {
         const checked = selected.has(entry.id) ? "checked" : "";
+        const cachedMark = cachedIds.has(entry.id)
+          ? ' <span class="ok">✓ cached</span>'
+          : "";
         return `<label class="app"><input type="checkbox" data-id="${escapeHtml(entry.id)}" ${checked}>
-          <span><span class="title">${escapeHtml(entry.name)}</span>
+          <span><span class="title">${escapeHtml(entry.name)}</span>${cachedMark}
           ${entry.vendor ? `<span class="vendor"> — ${escapeHtml(entry.vendor)}</span>` : ""}
           <div class="desc">${escapeHtml(entry.description)}</div></span></label>`;
       })
@@ -378,6 +390,8 @@ async function runWebMode(): Promise<void> {
         await pollJobStatus((state) => {
           if (jobDiv) jobDiv.innerHTML = installStateHtml(state);
         });
+        appApi = await probeAppApi();
+        render();
       } catch (error) {
         if (jobDiv) {
           jobDiv.innerHTML = `<div class="note note--err">${escapeHtml((error as Error).message)}</div>`;

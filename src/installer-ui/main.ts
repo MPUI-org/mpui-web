@@ -103,6 +103,12 @@ const ICONS: Record<string, [string, string]> = {
 };
 
 function renderInstallState(state: InstallState): void {
+  app.innerHTML = `
+    ${renderHead(state.title, state.phase === "done" ? (state.ok ? "All apps installed successfully." : "Finished with errors - see the list below.") : "Installing... this window can be closed once the run finishes.")}
+    <div class="wrap">${installStateHtml(state)}</div>`;
+}
+
+function installStateHtml(state: InstallState): string {
   const rows = state.apps
     .map((a) => {
       const [icon, cls] = ICONS[a.phase] ?? ["○", "wait"];
@@ -110,15 +116,12 @@ function renderInstallState(state: InstallState): void {
     })
     .join("");
 
-  app.innerHTML = `
-    ${renderHead(state.title, state.phase === "done" ? (state.ok ? "All apps installed successfully." : "Finished with errors - see the list below.") : "Installing... this window can be closed once the run finishes.")}
-    <div class="wrap">
+  return `
       <div class="card">
         ${rows}
         <div class="bar"><i style="width:${state.overallPercent}%"></i></div>
         <div class="status">${escapeHtml(state.message)} (${state.overallPercent}%)</div>
-      </div>
-    </div>`;
+      </div>`;
 }
 
 async function runInstallMode(): Promise<void> {
@@ -145,6 +148,42 @@ async function probeState(): Promise<boolean> {
     return Boolean(state && Array.isArray(state.apps));
   } catch {
     return false;
+  }
+}
+
+interface AppApiInfo {
+  app: string;
+  version: string;
+  offline?: boolean;
+}
+
+/** Detect the local MPUI app (mpui ui / desktop) behind this page. */
+async function probeAppApi(): Promise<AppApiInfo | null> {
+  try {
+    const response = await fetch(`/api/app?_=${Date.now()}`);
+    if (!response.ok) return null;
+    const info = (await response.json()) as AppApiInfo;
+    return info && info.app === "mpui" ? info : null;
+  } catch {
+    return null;
+  }
+}
+
+async function pollJobStatus(render: (state: InstallState) => void): Promise<InstallState> {
+  for (;;) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    try {
+      const response = await fetch(`/api/status?_=${Date.now()}`);
+      if (response.ok) {
+        const state = (await response.json()) as InstallState;
+        if (state && Array.isArray(state.apps)) {
+          render(state);
+          if (state.phase === "done") return state;
+        }
+      }
+    } catch {
+      // keep polling
+    }
   }
 }
 
@@ -212,6 +251,35 @@ function shareUrl(ids: string[], name: string): string {
   return url.toString();
 }
 
+function detectTarget(): { platform: string; arch: string } {
+  const ua = navigator.userAgent;
+  const platform = /Windows/i.test(ua)
+    ? "windows"
+    : /Macintosh|Mac OS X/i.test(ua)
+      ? "macos"
+      : "linux";
+  const arch = /arm|aarch64/i.test(ua) ? "arm64" : "x64";
+  return { platform, arch };
+}
+
+/** Download the base MPUI app (picker + caching + offline installs). */
+async function downloadBaseVersion(): Promise<void> {
+  const { platform, arch } = detectTarget();
+  const fileName = `mpui-${platform}-${arch}${platform === "windows" ? ".exe" : ""}`;
+  if (platform === "windows") {
+    try {
+      const response = await fetch(templateUrl());
+      if (response.ok) {
+        downloadBlob(await response.blob(), fileName);
+        return;
+      }
+    } catch {
+      // fall through to releases
+    }
+  }
+  location.href = `https://github.com/MPUI-org/mpui/releases/latest/download/${fileName}`;
+}
+
 async function runWebMode(): Promise<void> {
   const params = new URLSearchParams(location.search);
   const preselected =
@@ -230,6 +298,8 @@ async function runWebMode(): Promise<void> {
 
   const selected = new Set(preselected);
   let message = "";
+  let jobRunning = false;
+  const appApi = await probeAppApi();
 
   const render = () => {
     const rows = entries
@@ -244,7 +314,7 @@ async function runWebMode(): Promise<void> {
 
     const ids = [...selected];
     app.innerHTML = `
-      ${renderHead("MPUI", "Pick your apps - get one installer for all of them.")}
+      ${renderHead("MPUI", appApi ? "This is your MPUI app: install now or cache installers for offline use." : "Pick your apps - get one installer for all of them.")}
       <div class="wrap">
         <div class="card">
           ${rows || '<div class="desc">Catalog is empty.</div>'}
@@ -252,22 +322,54 @@ async function runWebMode(): Promise<void> {
         <div class="card">
           <div class="title">${ids.length} app${ids.length === 1 ? "" : "s"} selected</div>
           <div class="actions">
+            ${appApi ? `
+            <button class="btn btn--primary" id="do-install" ${ids.length ? "" : "disabled"}>Install on this PC</button>
+            <button class="btn" id="do-cache" ${ids.length ? "" : "disabled"}>Cache for offline use</button>` : `
             <button class="btn btn--primary" id="get-exe" ${ids.length ? "" : "disabled"}>Download installer (.exe)</button>
+            <button class="btn" id="get-app">Download MPUI app</button>`}
             <button class="btn" id="copy-link" ${ids.length ? "" : "disabled"}>Copy share link</button>
-            <a class="btn" href="./">Full app picker</a>
+            ${appApi ? "" : '<a class="btn" href="./">Full app picker</a>'}
           </div>
           <div id="msg">${message}</div>
+          <div id="job"></div>
         </div>
       </div>`;
 
     for (const box of app.querySelectorAll<HTMLInputElement>("input[type=checkbox]")) {
       box.addEventListener("change", () => {
+        if (jobRunning) return;
         const id = box.dataset.id ?? "";
         if (box.checked) selected.add(id);
         else selected.delete(id);
         render();
       });
     }
+
+    const startJob = async (kind: "install" | "download") => {
+      if (jobRunning || ids.length === 0) return;
+      jobRunning = true;
+      const jobDiv = app.querySelector<HTMLDivElement>("#job");
+      try {
+        const response = await fetch(`/api/${kind}`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ ids }),
+        });
+        if (!response.ok) throw new Error(await response.text());
+        await pollJobStatus((state) => {
+          if (jobDiv) jobDiv.innerHTML = installStateHtml(state);
+        });
+      } catch (error) {
+        if (jobDiv) {
+          jobDiv.innerHTML = `<div class="note note--err">${escapeHtml((error as Error).message)}</div>`;
+        }
+      }
+      jobRunning = false;
+    };
+
+    app.querySelector("#do-install")?.addEventListener("click", () => startJob("install"));
+    app.querySelector("#do-cache")?.addEventListener("click", () => startJob("download"));
+    app.querySelector("#get-app")?.addEventListener("click", () => void downloadBaseVersion());
 
     app.querySelector("#get-exe")?.addEventListener("click", async () => {
       const button = app.querySelector<HTMLButtonElement>("#get-exe");

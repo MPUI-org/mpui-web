@@ -69,3 +69,36 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   anchor.click();
   URL.revokeObjectURL(url);
 }
+
+/** Release asset name for the base MPUI app on a platform/arch. */
+export function baseAssetName(platform: string, arch: string): string {
+  return `mpui-${platform}-${arch}${platform === "windows" ? ".exe" : ""}`;
+}
+
+const RELEASES_LATEST =
+  "https://github.com/MPUI-org/mpui/releases/latest/download";
+
+/**
+ * Download the base MPUI app (picker UI + installer caching + offline use).
+ * Windows prefers the template hosted next to the site (works before the
+ * first public release); everything falls back to GitHub Releases.
+ */
+export async function downloadBaseVersion(target: {
+  platform: string;
+  arch: string;
+}): Promise<void> {
+  const fileName = baseAssetName(target.platform, target.arch);
+
+  if (target.platform === "windows") {
+    try {
+      const response = await fetch(TEMPLATE_URL);
+      if (response.ok) {
+        downloadBlob(await response.blob(), fileName);
+        return;
+      }
+    } catch {
+      // fall through to releases
+    }
+  }
+  window.location.href = `${RELEASES_LATEST}/${fileName}`;
+}

@@ -4,6 +4,7 @@ import { AppCard } from "./components/AppCard";
 import { SelectionPanel } from "./components/SelectionPanel";
 import { catalog, categoriesOf } from "./catalog";
 import { buildBundle, downloadBundle } from "./bundle";
+import { downloadBaseVersion } from "./lib/installer";
 import { detectWebTarget, platformLabels } from "./platform";
 
 const REPO_URL = "https://github.com/MPUI-org/mpui";
@@ -56,6 +57,15 @@ export default function App() {
 
   const selectedIds = useMemo(() => [...selected], [selected]);
 
+  const handleDownloadApp = async () => {
+    try {
+      await downloadBaseVersion(detected);
+    } catch {
+      window.location.href =
+        "https://github.com/MPUI-org/mpui/releases/latest";
+    }
+  };
+
   return (
     <div className="page">
       <header className="header">
@@ -83,6 +93,18 @@ export default function App() {
           for offline re-installs, and runs everything silently — on Windows,
           macOS and Linux.
         </p>
+        <div className="hero__actions">
+          <button className="btn btn--primary" onClick={handleDownloadApp}>
+            Download MPUI app
+          </button>
+          <a className="btn" href="#apps">
+            Pick apps below
+          </a>
+          <span className="hero__hint">
+            The app = this picker + installer cache + offline installs.
+            Or build a ready-to-run installer below.
+          </span>
+        </div>
         <div className="tabs" role="tablist" aria-label="Target platform">
           {(Object.keys(platformLabels) as PlatformId[]).map((p) => (
             <button
@@ -101,7 +123,7 @@ export default function App() {
         </div>
       </section>
 
-      <section className="toolbar">
+      <section className="toolbar" id="apps">
         <input
           className="search"
           type="search"
